@@ -46,7 +46,8 @@ import { writeError, writeSuccess } from "./output";
 import { updateProCli } from "./update";
 
 const HELP_TEXT =
-  "pro-cli: ChatGPT Pro CLI\nask: direct blocking query, no job DB\nodds: probability of YES, integer 0-100\nlimits: plan + observed counters\njob create --wait: durable blocking query\njob wait: waits until done\nconversations list|archive|delete: clean saved chats\nupdate: fast-forward install\nImages: --model image on ask/job create; saved conversation, auto-deleted after download unless --keep-conversation; edit via --attach <image>; files: ~/.pro-cli/images/<jobId>/.\nTimeouts: Deep Research defaults to 1800000ms and rejects smaller values. --wait-timeout/--soft-timeout only control local daemon waiting.\nUse --json for agents.";
+  "pro-cli: ChatGPT Pro CLI\nask: direct blocking query, no job DB\nodds: probability of YES, integer 0-100\nlimits: plan + observed counters\njob create --wait: durable blocking query\njob wait: waits until done\nconversations list|archive|delete: clean saved chats\nupdate: fast-forward install\nImages: --model image on ask/job create; saved conversation, auto-deleted after download unless --keep-conversation; edit via --attach <image>; files: ~/.pro-cli/images/<jobId>/.\nTimeouts: Pro text defaults to 3600000ms. Deep Research defaults to 1800000ms and rejects smaller values. --wait-timeout/--soft-timeout only control local daemon waiting.\nUse --json for agents.";
+const DEFAULT_PRO_TIMEOUT_MS = 60 * 60_000;
 const DEFAULT_RESEARCH_TIMEOUT_MS = 30 * 60_000;
 const DEFAULT_IMAGE_TIMEOUT_MS = 10 * 60_000;
 const MAX_REQUEST_TIMEOUT_MS = 24 * 60 * 60_000;
@@ -1001,8 +1002,12 @@ function applyModelTimeoutDefaults(
   model: string,
 ): void {
   const canonical = canonicalModelId(model);
-  if (canonical !== "research" && canonical !== "image") return;
   const explicitTimeout = flagString(flags, "timeout");
+  if (canonical.endsWith("-pro")) {
+    if (explicitTimeout === undefined) options.timeoutMs = DEFAULT_PRO_TIMEOUT_MS;
+    return;
+  }
+  if (canonical !== "research" && canonical !== "image") return;
   if (canonical === "image") {
     if (explicitTimeout === undefined) {
       options.timeoutMs = DEFAULT_IMAGE_TIMEOUT_MS;

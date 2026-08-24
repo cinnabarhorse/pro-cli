@@ -57,6 +57,7 @@ describe("robot-mode CLI", () => {
     expect(result.stdout).toContain("job create --wait: durable blocking query");
     expect(result.stdout).toContain("job wait: waits until done");
     expect(result.stdout).toContain("update: fast-forward install");
+    expect(result.stdout).toContain("Pro text defaults to 3600000ms");
     expect(result.stdout).toContain("Deep Research defaults to 1800000ms");
     expect(result.stdout).toContain("--wait-timeout/--soft-timeout only control local daemon waiting");
     expect(result.stdout).toContain("Images: --model image");
@@ -232,6 +233,7 @@ describe("robot-mode CLI", () => {
       expect(created.data.job.prompt).toBe("");
       expect(created.data.job.promptPreview).toBe("hello from agent");
       expect(created.data.job.options.condensedResponseTokens).toBe(250);
+      expect(created.data.job.options.timeoutMs).toBe(3_600_000);
       expect(created.data.job.options.temporary).toBe(false);
       expect(created.data.job.options.deleteConversationAfterResult).toBe(true);
 
@@ -251,11 +253,23 @@ describe("robot-mode CLI", () => {
         ["job", "create", "hello", "--no-start", "--save", "--json"],
         { tty: true, home },
       );
+      const explicitTimeout = await run(
+        ["job", "create", "hello", "--no-start", "--timeout", "1234", "--json"],
+        { tty: true, home },
+      );
 
       expect(temporary.code).toBe(0);
       expect(saved.code).toBe(0);
-      expect(JSON.parse(temporary.stdout).data.job.options).toEqual({ temporary: true });
-      expect(JSON.parse(saved.stdout).data.job.options).toEqual({ temporary: false });
+      expect(explicitTimeout.code).toBe(0);
+      expect(JSON.parse(temporary.stdout).data.job.options).toEqual({
+        timeoutMs: 3_600_000,
+        temporary: true,
+      });
+      expect(JSON.parse(saved.stdout).data.job.options).toEqual({
+        timeoutMs: 3_600_000,
+        temporary: false,
+      });
+      expect(JSON.parse(explicitTimeout.stdout).data.job.options.timeoutMs).toBe(1234);
     });
   });
 
